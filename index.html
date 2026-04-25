@@ -1,0 +1,531 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>NIT Jamshedpur - PMS Portal</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+
+<body class="flex flex-col h-full text-slate-800">
+
+<!-- NAVBAR -->
+<nav class="bg-[var(--brand)] text-white shadow-md h-16 flex items-center justify-between px-4 z-50">
+    <div class="flex items-center gap-3">
+        <span class="font-bold text-xl cursor-pointer" onclick="resetView()">NIT Jamshedpur</span>
+        <span class="text-[10px] text-green-100 uppercase tracking-widest hidden md:block">Placement Management System</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <!-- Grievance Button -->
+        <button onclick="toggleGrievancePanel()" class="hidden md:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded hover:bg-white/20 transition cursor-pointer">
+            <i class="fas fa-bullhorn text-sm"></i> <span class="text-xs font-bold">Grievances</span>
+        </button>
+
+        <!-- Role Select -->
+        <div class="relative flex items-center bg-white/10 px-3 py-1.5 rounded border border-white/20">
+            <i class="fas fa-user-circle text-sm mr-2 opacity-80"></i>
+            <select id="role-select" onchange="changeRole()" class="nav-select bg-transparent text-xs md:text-sm font-bold focus:outline-none cursor-pointer appearance-none pr-6">
+                <option value="Student">Student View</option>
+                <option value="Coordinator">Coordinator View</option>
+                <option value="Validator">Placement Incharge</option>
+                <option value="Recruiter">Recruiter Portal</option>
+            </select>
+            <i class="fas fa-caret-down text-[10px] absolute right-2 pointer-events-none"></i>
+        </div>
+    </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap border-b border-yellow-300 flex-none py-1.5 shadow-sm relative z-40 bg-yellow-100">
+    <div class="ticker text-xs md:text-sm text-yellow-900 font-bold" id="ticker-content"></div>
+</div>
+
+<!-- LAYOUT -->
+<div id="shell" class="relative w-full max-w-[1600px] mx-auto h-full md:my-2 px-0 md:px-0">
+
+    <!-- LEFT: COMPANY LIST -->
+    <div id="list-panel" class="border-x md:border border-gray-200 flex flex-col bg-white h-full z-10 relative">
+        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center flex-none h-14 md:h-16">
+            <h2 class="font-bold text-gray-700 text-sm md:text-lg">Drives</h2>
+            <button id="btn-post-job" onclick="openJAFModal()" class="hidden bg-[var(--brand)] text-white px-3 py-1.5 rounded hover:bg-[#006d59] shadow-sm transition items-center gap-1 text-xs font-bold">
+                <i class="fas fa-plus"></i> Post Job
+            </button>
+            <span id="total-companies" class="text-[10px] font-bold bg-green-100 text-green-700 px-2 py-1 rounded-full md:block hidden">Loading...</span>
+        </div>
+
+        <div class="p-2 border-b border-gray-100 flex-none bg-white">
+            <div class="bg-gray-100 flex items-center rounded-lg px-3 py-2 border border-transparent focus-within:border-green-500 focus-within:bg-white transition-all">
+                <i class="fas fa-search text-gray-400 text-sm"></i>
+                <input type="text" placeholder="Search companies..." class="bg-transparent border-none focus:outline-none text-sm ml-3 w-full text-gray-700" onkeyup="filterCompanies(this.value)">
+            </div>
+        </div>
+
+        <div id="company-list" class="flex-1 overflow-y-auto custom-scroll"></div>
+    </div>
+
+    <!-- RIGHT PANEL (OVERLAY) -->
+    <div id="right-panel" class="bg-slate-50 slide-panel">
+        <div id="right-scroll" class="w-full h-full overflow-hidden">
+            <div id="drawer-grip"></div>
+
+            <!-- CONTENT WRAP -->
+            <div class="content-wrap h-full flex flex-col">
+
+                <!-- DETAIL VIEW -->
+                <div id="detail-view" class="hidden h-full flex flex-col bg-slate-50 w-full relative">
+                    <div class="flex-none bg-white px-4 md:px-6 py-3 md:py-4 border-b border-gray-200 shadow-sm z-30 h-auto md:h-20 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <button onclick="closeRightPanel()" class="text-slate-600 hover:bg-gray-100 p-2 rounded-full -ml-1">
+                                <i class="fas fa-arrow-left"></i>
+                            </button>
+                            <div id="detail-logo" class="w-12 h-12 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-sm"></div>
+                            <div>
+                                <h1 id="detail-name" class="text-lg md:text-xl font-bold text-slate-800 leading-tight"></h1>
+                                <div class="flex gap-2 mt-0.5">
+                                    <span id="detail-status" class="px-2 py-0.5 text-[10px] font-bold rounded bg-green-100 text-green-700 uppercase tracking-wide">Open</span>
+                                    <span id="detail-tier" class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-700 uppercase tracking-wide">Dream</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right hidden sm:block">
+                            <div class="text-xl md:text-2xl font-bold text-slate-800" id="detail-ctc"></div>
+                            <div class="text-xs text-slate-500 uppercase tracking-wider">Total Package</div>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto custom-scroll p-4 md:p-8 w-full pb-24">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+                                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Live Statistics</h3>
+                                <div class="flex justify-between items-center mb-4">
+                                    <span class="text-sm text-slate-600 font-medium">Total Applicants</span>
+                                    <span id="detail-applicants" class="text-2xl font-bold text-slate-800">0</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-1.5 mt-4">
+                                    <div class="bg-blue-600 h-1.5 rounded-full" style="width: 65%"></div>
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-2 text-center">Registration Closing Soon</div>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow md:col-span-2">
+                                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Eligibility Criteria</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-[10px] text-slate-500 uppercase mb-1">Min CPI</div>
+                                        <div id="detail-cpi" class="text-lg font-bold text-slate-800">7.0</div>
+                                    </div>
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-[10px] text-slate-500 uppercase mb-1">Branches</div>
+                                        <div class="text-sm font-bold text-slate-800">CSE, ECE</div>
+                                    </div>
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-[10px] text-slate-500 uppercase mb-1">Backlogs</div>
+                                        <div class="text-sm font-bold text-slate-800 text-red-600">None</div>
+                                    </div>
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-[10px] text-slate-500 uppercase mb-1">Batch</div>
+                                        <div class="text-sm font-bold text-slate-800">2026</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm mb-8">
+                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">About the Role</h3>
+                            <p class="text-sm text-gray-600 leading-relaxed">
+                                <span id="detail-role" class="font-bold text-gray-800"></span>.
+                                Candidates will be working on large-scale distributed systems. Good command over Data Structures and Algorithms is mandatory.
+                                The process will involve an Online Assessment followed by 3 rounds of technical interviews.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                            <!-- Apply -->
+                            <button id="btn-apply" onclick="openApplyModal()" class="bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold shadow-md transition transform active:scale-[0.98] flex justify-center items-center gap-2">
+                                <i class="fas fa-check-circle"></i> Apply Now
+                            </button>
+
+                            <!-- Chat -->
+                            <button onclick="openChatView()" class="bg-white border-2 border-slate-200 text-slate-700 py-4 rounded-lg font-bold hover:bg-slate-50 hover:border-slate-300 transition flex justify-center items-center gap-2">
+                                <i class="fas fa-comments text-green-600"></i> View Transparency Chat
+                            </button>
+
+                            <!-- My Calendar (Student + Coordinator) -->
+                            <button id="btn-my-calendar" onclick="openOwnCalendar()" class="hidden bg-emerald-50 border-2 border-emerald-100 text-emerald-700 py-4 rounded-lg font-bold hover:bg-emerald-100 transition flex justify-center items-center gap-2">
+                                <i class="fas fa-calendar-alt"></i> My Calendar
+                            </button>
+
+                            <!-- Applicants -->
+                            <button id="btn-view-applicants" onclick="openApplicantsModal()" class="bg-indigo-50 border-2 border-indigo-100 text-indigo-700 py-4 rounded-lg font-bold hover:bg-indigo-100 transition flex justify-center items-center gap-2">
+                                <i class="fas fa-users"></i> View Applicants
+                            </button>
+
+                            <!-- Approve -->
+                            <button id="btn-approve" onclick="approveCurrentCompany()" class="hidden bg-purple-600 text-white py-4 rounded-lg font-bold hover:bg-purple-700 shadow-md transition">
+                                <i class="fas fa-stamp"></i> Approve Drive
+                            </button>
+
+                            <!-- Export -->
+                            <button id="btn-download" onclick="downloadApplicants()" class="hidden bg-indigo-600 text-white py-4 rounded-lg font-bold hover:bg-indigo-700 shadow-md transition transform active:scale-[0.98] flex justify-center items-center gap-2">
+                                <i class="fas fa-download"></i> CSV Export
+                            </button>
+                        </div>
+
+                        <div class="text-center text-xs text-slate-400 mt-8 flex items-center justify-center gap-2">
+                            <i class="fas fa-shield-alt"></i> Official Audit Log ID: <span class="font-mono bg-gray-200 px-1 rounded text-gray-600">TXN-88291</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHAT VIEW -->
+                <div id="chat-view" class="hidden h-full flex flex-col bg-[#efeae2] relative w-full">
+                    <div class="bg-[#f0f2f5] px-3 md:px-4 py-2 border-b border-gray-200 flex items-center shadow-sm z-30 flex-none h-16">
+                        <button onclick="backToDetails()" class="mr-2 p-2 rounded-full hover:bg-gray-200 text-slate-600 transition">
+                            <i class="fas fa-arrow-left"></i>
+                        </button>
+                        <div id="chat-header-avatar" class="w-10 h-10 rounded-full bg-white text-white flex items-center justify-center font-bold text-sm mr-3 shadow-sm cursor-pointer"></div>
+                        <div class="flex-1 cursor-pointer">
+                            <h3 id="chat-header-name" class="font-bold text-slate-800 text-base leading-tight"></h3>
+                            <p class="text-xs text-slate-500 truncate">Tap here for company info</p>
+                        </div>
+                        <div class="flex gap-2 text-gray-500 mr-2">
+                            <button class="hover:bg-gray-200 p-2 rounded-full"><i class="fas fa-video"></i></button>
+                            <button class="hover:bg-gray-200 p-2 rounded-full"><i class="fas fa-phone"></i></button>
+                            <button class="hover:bg-gray-200 p-2 rounded-full"><i class="fas fa-ellipsis-v px-1"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto custom-scroll p-4 md:p-6 relative w-full" id="chat-scroll-area">
+                        <div class="chat-bg pointer-events-none opacity-40"></div>
+                        <div class="relative z-10 flex flex-col gap-2 pb-4">
+                            <div class="flex justify-center my-4">
+                                <span class="bg-white/90 text-gray-600 text-[10px] font-bold px-3 py-1 rounded shadow-sm border border-gray-100">TODAY</span>
+                            </div>
+                            <div id="messages-container" class="flex flex-col gap-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#f0f2f5] px-2 py-2 z-30 flex-none border-t border-gray-200 min-h-[62px] flex items-center relative">
+                        <div id="read-only-msg" class="w-full text-center text-xs text-gray-500 bg-white/60 py-3 rounded-lg border border-gray-200 shadow-sm flex justify-center items-center gap-2 backdrop-blur-sm mx-auto max-w-lg">
+                            <i class="fas fa-lock"></i> <span>Read-Only Mode: Only authorized personnel can message.</span>
+                        </div>
+
+                        <div id="chat-input-area" class="hidden items-end gap-2 w-full max-w-5xl mx-auto px-2">
+                            <div class="relative">
+                                <button onclick="toggleEmojiPicker()" class="text-[#54656f] p-2 hover:bg-gray-200 rounded-full transition mb-1">
+                                    <i class="far fa-smile text-xl"></i>
+                                </button>
+                                <div id="emoji-picker" class="hidden absolute bottom-14 left-0 mb-2 bg-white rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.15)] scale-in z-50 w-72 h-64 border border-gray-200 flex flex-col">
+                                    <div class="bg-gray-100 px-3 py-2 text-xs font-bold text-gray-500 border-b border-gray-200">EMOJIS</div>
+                                    <div class="emoji-grid custom-scroll" id="emoji-grid-content"></div>
+                                </div>
+                            </div>
+                            <div class="relative">
+                                <button onclick="toggleAttachmentMenu()" class="text-[#54656f] p-2 hover:bg-gray-200 rounded-full transition mb-1">
+                                    <i class="fas fa-plus text-xl"></i>
+                                </button>
+                                <div id="attachment-menu" class="hidden absolute bottom-14 left-0 mb-2 flex flex-col gap-3 p-4 bg-white rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.15)] scale-in z-50 w-auto">
+                                    <div onclick="sendMockMedia('image')" class="flex flex-col items-center gap-1 cursor-pointer hover:scale-110 transition">
+                                        <div class="w-12 h-12 rounded-full bg-purple-500 text-white flex items-center justify-center shadow-md"><i class="fas fa-image text-lg"></i></div>
+                                        <span class="text-[10px] text-gray-600 font-medium">Photos</span>
+                                    </div>
+                                    <div onclick="sendMockMedia('video')" class="flex flex-col items-center gap-1 cursor-pointer hover:scale-110 transition">
+                                        <div class="w-12 h-12 rounded-full bg-pink-500 text-white flex items-center justify-center shadow-md"><i class="fas fa-camera text-lg"></i></div>
+                                        <span class="text-[10px] text-gray-600 font-medium">Camera</span>
+                                    </div>
+                                    <div onclick="sendMockMedia('doc')" class="flex flex-col items-center gap-1 cursor-pointer hover:scale-110 transition">
+                                        <div class="w-12 h-12 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-md"><i class="fas fa-file-alt text-lg"></i></div>
+                                        <span class="text-[10px] text-gray-600 font-medium">Document</span>
+                                    </div>
+                                    <div onclick="sendMockMedia('contact')" class="flex flex-col items-center gap-1 cursor-pointer hover:scale-110 transition">
+                                        <div class="w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md"><i class="fas fa-user"></i></div>
+                                        <span class="text-[10px] text-gray-600 font-medium">Contact</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex-1 bg-white rounded-lg border border-white flex items-center mb-1 py-1 px-2 shadow-sm focus-within:ring-1 focus-within:ring-white">
+                                <input type="text" id="chat-input" placeholder="Type a message" class="w-full px-2 py-2 bg-transparent focus:outline-none text-sm text-gray-800 placeholder-gray-500 h-auto max-h-24" oninput="toggleMicIcon()">
+                            </div>
+                            <button id="send-btn" onclick="sendMessage()" class="text-[#54656f] p-2 hover:bg-gray-200 rounded-full transition mb-1">
+                                <i id="send-icon" class="fas fa-microphone text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /content-wrap -->
+        </div><!-- /right-scroll -->
+    </div><!-- /right-panel -->
+</div><!-- /shell -->
+
+<!-- APPLICANTS MODAL (WIDER) -->
+<div id="applicants-modal" class="modal hidden">
+    <div class="modal-inner max-w-5xl w-[96%]">
+        <div class="modal-header bg-indigo-600 text-white">
+            <div>
+                <h3 class="font-bold text-lg">Applicant List</h3>
+                <p class="text-xs text-indigo-100" id="app-modal-subtitle">Loading...</p>
+            </div>
+            <button onclick="closeApplicantsModal()" aria-label="Close applicants modal"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="applicants-list-container" class="modal-body bg-gray-50 p-0"></div>
+    </div>
+</div>
+
+<!-- CALENDAR MODAL (Per Student) -->
+<div id="calendar-modal" class="modal hidden">
+    <div class="modal-inner max-w-3xl w-[96%]">
+        <div class="modal-header bg-emerald-600 text-white">
+            <div>
+                <h3 class="font-bold text-lg"><i class="fas fa-calendar-alt mr-2"></i><span id="cal-title">Calendar</span></h3>
+                <p id="cal-subtitle" class="text-xs text-emerald-100"></p>
+            </div>
+            <button onclick="closeCalendar()" aria-label="Close calendar modal"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="modal-body space-y-4 bg-gray-50">
+            <div id="cal-events" class="space-y-3"></div>
+
+            <!-- Editor for non-students -->
+            <div id="cal-editor" class="hidden bg-white border border-gray-200 rounded-xl p-4">
+                <h4 class="text-sm font-bold text-gray-700 mb-3">Schedule / Edit Interview</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div><label class="text-xs text-gray-500">Date</label><input id="cal-date" type="date" class="w-full border p-2 rounded"></div>
+                    <div><label class="text-xs text-gray-500">Start</label><input id="cal-start" type="time" class="w-full border p-2 rounded"></div>
+                    <div><label class="text-xs text-gray-500">End</label><input id="cal-end" type="time" class="w-full border p-2 rounded"></div>
+                    <div class="md:col-span-1">
+                        <label class="text-xs text-gray-500">Type</label>
+                        <select id="cal-type" class="w-full border p-2 rounded">
+                            <option>Technical Interview</option>
+                            <option>HR Interview</option>
+                            <option>Online Assessment</option>
+                            <option>Discussion / Follow-up</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-xs text-gray-500">Location / Link</label>
+                        <input id="cal-location" type="text" class="w-full border p-2 rounded" placeholder="e.g., Google Meet link or TPO Office">
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="text-xs text-gray-500">Notes</label>
+                    <textarea id="cal-notes" class="w-full border p-2 rounded" rows="2" placeholder="Any details to share with the candidate"></textarea>
+                </div>
+                <div class="mt-4 flex gap-2 justify-end">
+                    <button onclick="clearEditor()" class="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50">Clear</button>
+                    <button onclick="saveCalendarEvent()" class="px-4 py-2 text-sm rounded bg-emerald-600 text-white hover:bg-emerald-700"><i class="fas fa-save mr-2"></i>Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BULK UPDATE MODAL -->
+<div id="bulk-update-modal" class="modal hidden">
+    <div class="modal-inner max-w-2xl w-[96%]">
+        <div class="modal-header bg-yellow-600 text-white">
+            <h3 class="font-bold text-lg">Bulk Update Events</h3>
+            <button onclick="closeBulkUpdateModal()" aria-label="Close bulk update modal"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body space-y-3">
+            <div class="text-xs text-gray-700">Selected Students: <b id="bulk-update-count">0</b></div>
+
+            <div class="bg-white border rounded p-3">
+                <div class="text-xs font-semibold mb-2 text-gray-700">Match events (optional):</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-500">Title contains</label>
+                        <input id="bulk-upd-match-title" class="input-field" placeholder="e.g., Technical Interview">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500">Date equals</label>
+                        <input id="bulk-upd-match-date" type="date" class="input-field">
+                    </div>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-1">If both empty, updates apply to <b>all events</b> of selected students.</div>
+            </div>
+
+            <div class="bg-white border rounded p-3">
+                <div class="text-xs font-semibold mb-2 text-gray-700">Update fields (leave blank to skip):</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-500">New Date</label>
+                        <input id="bulk-upd-date" type="date" class="input-field">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500">New Type</label>
+                        <select id="bulk-upd-type" class="input-field">
+                            <option value="">— no change —</option>
+                            <option>Technical Interview</option>
+                            <option>HR Interview</option>
+                            <option>Online Assessment</option>
+                            <option>Discussion / Follow-up</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500">New Start</label>
+                        <input id="bulk-upd-start" type="time" class="input-field">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500">New End</label>
+                        <input id="bulk-upd-end" type="time" class="input-field">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-xs text-gray-500">New Location</label>
+                        <input id="bulk-upd-location" class="input-field" placeholder="Meet link / Room">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-xs text-gray-500">New Notes</label>
+                        <textarea id="bulk-upd-notes" class="input-field" rows="2"></textarea>
+                    </div>
+                </div>
+                <label class="text-xs text-gray-700 flex items-center gap-2 mt-2">
+                    <input id="bulk-upd-create-if-none" type="checkbox" class="accent-emerald-600">
+                    If no matching events found for a student, create a new event using the provided fields (requires Date, Start, End).
+                </label>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button onclick="closeBulkUpdateModal()" class="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50">Cancel</button>
+                <button onclick="applyBulkUpdate()" class="px-4 py-2 text-sm rounded bg-yellow-600 text-white hover:bg-yellow-700"><i class="fas fa-save mr-2"></i>Apply Updates</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BULK DELETE MODAL -->
+<div id="bulk-delete-modal" class="modal hidden">
+    <div class="modal-inner max-w-md w-[96%]">
+        <div class="modal-header bg-red-600 text-white">
+            <h3 class="font-bold text-lg">Bulk Delete Events</h3>
+            <button onclick="closeBulkDeleteModal()" aria-label="Close bulk delete modal"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="modal-body space-y-4">
+            <div>Selected Students: <b id="bulk-del-count">0</b></div>
+
+            <label class="block text-xs">Match Date (optional)</label>
+            <input id="bulk-del-date" type="date" class="input-field">
+
+            <label class="block text-xs">Match Title Contains (optional)</label>
+            <input id="bulk-del-title" class="input-field" placeholder="e.g., HR Interview">
+
+            <div class="flex justify-end gap-2">
+                <button onclick="closeBulkDeleteModal()" class="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50">Cancel</button>
+                <button onclick="applyBulkDelete()" class="btn-danger"><i class="fas fa-trash mr-2"></i>Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- APPLY FORM MODAL -->
+<div id="apply-modal" class="modal hidden">
+    <div class="modal-inner max-w-lg w-[96%]">
+        <div class="modal-header bg-blue-600 text-white">
+            <h3 class="font-bold text-lg">Apply to Drive</h3>
+            <button onclick="closeApplyModal()" aria-label="Close apply modal"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-gray-600">Full Name</label>
+                    <input id="app-name" class="input-field" placeholder="Your name"/>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600">Roll No</label>
+                    <input id="app-roll" class="input-field" placeholder="e.g., 2022UG1234"/>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600">Branch</label>
+                    <select id="app-branch" class="input-field">
+                        <option>CSE</option>
+                        <option>ECE</option>
+                        <option>EE</option>
+                        <option>ME</option>
+                        <option>CE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-600">CPI</label>
+                    <input id="app-cpi" type="number" step="0.01" class="input-field" placeholder="e.g., 8.12"/>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs text-gray-600">Resume Link (Drive/URL)</label>
+                <input id="app-resume" class="input-field" placeholder="https://..."/>
+            </div>
+            <div>
+                <label class="text-xs text-gray-600">Notes (Optional)</label>
+                <textarea id="app-notes" class="input-field" rows="2" placeholder="Anything we should know?"></textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeApplyModal()" class="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50">Cancel</button>
+                <button onclick="submitApplication()" class="px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"><i class="fas fa-paper-plane mr-2"></i>Submit</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JAF MODAL (simple) -->
+<div id="jaf-modal" class="modal hidden">
+    <div class="modal-inner max-w-md w-[96%]">
+        <div class="modal-header bg-[var(--brand)] text-white">
+            <h3 class="font-bold text-lg">New Job Announcement</h3>
+            <button onclick="closeJAFModal()" aria-label="Close JAF modal"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body space-y-3">
+            <input type="text" id="jaf-name" class="input-field" placeholder="Company Name">
+            <div class="grid grid-cols-2 gap-3">
+                <input type="text" id="jaf-role" class="input-field" placeholder="Role">
+                <input type="text" id="jaf-ctc" class="input-field" placeholder="CTC">
+            </div>
+            <input type="number" id="jaf-cpi" class="input-field" placeholder="Min CPI">
+            <button onclick="submitJAF()" class="btn-primary w-full">Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- GRIEVANCE OVERLAY -->
+<div id="grievance-panel" class="modal hidden">
+    <div class="modal-inner max-w-2xl w-[96%]">
+        <div class="modal-header bg-red-700 text-white">
+            <h2 class="font-bold text-lg"><i class="fas fa-bullhorn mr-2"></i>Grievance Portal</h2>
+            <button onclick="toggleGrievancePanel()" aria-label="Close grievance modal"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="modal-body custom-scroll bg-gray-50">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 mb-8">
+                <h3 class="text-sm font-bold text-gray-700 mb-3">Report an Issue</h3>
+                <textarea id="grievance-text" class="w-full text-sm p-3 border border-gray-300 rounded-lg focus:border-red-500 focus:ring-1 focus:ring-red-500 focus:outline-none resize-none h-24 bg-gray-50" placeholder="Describe issue anonymously..."></textarea>
+                <div id="grievance-attachment-preview" class="hidden mt-3 p-3 bg-gray-100 rounded-lg border border-gray-200 flex justify-between items-center">
+                    <span id="grievance-attachment-label" class="text-xs font-bold text-gray-600 flex items-center gap-2"></span>
+                    <button onclick="clearGrievanceAttachment()" class="text-gray-400 hover:text-red-500 text-sm"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="flex gap-3 mt-3">
+                    <button onclick="attachGrievanceMedia('image')" class="text-gray-500 hover:text-red-600 text-xs flex items-center gap-1 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition"><i class="fas fa-image"></i> Image</button>
+                    <button onclick="attachGrievanceMedia('video')" class="text-gray-500 hover:text-red-600 text-xs flex items-center gap-1 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition"><i class="fas fa-video"></i> Video</button>
+                    <button onclick="postGrievance()" class="ml-auto bg-red-600 text-white text-xs font-bold px-6 py-2 rounded-lg hover:bg-red-700 shadow-md transition">Post Report</button>
+                </div>
+            </div>
+            <div id="grievance-feed" class="space-y-4"></div>
+        </div>
+    </div>
+</div>
+
+<!-- App JS -->
+<script src="script.js"></script>
+</body>
+</html>
